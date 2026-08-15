@@ -1,10 +1,7 @@
 package com.demoblaze.base;
 
-import java.io.ByteArrayInputStream;
 import java.time.Duration;
 
-import org.openqa.selenium.OutputType;
-import org.openqa.selenium.TakesScreenshot;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -13,24 +10,43 @@ import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
 
-import org.testng.ITestResult;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.BeforeSuite;
 
+import com.demoblaze.utils.AllureEnvironmentUtils;
 import com.demoblaze.utils.ConfigReader;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
-import io.qameta.allure.Allure;
-
 
 public class BaseClass {
 
     protected WebDriver driver;
 
+    // Getter for TestListener
+    public WebDriver getDriver() {
+        return driver;
+    }
+
+    // ==========================================
+    // Allure Environment Configuration
+    // ==========================================
+
+    @BeforeSuite(alwaysRun = true)
+    public void createAllureEnvironment() {
+
+        AllureEnvironmentUtils.createEnvironmentFile();
+    }
+
+    // ==========================================
+    // Browser Setup
+    // ==========================================
+
     @BeforeMethod(alwaysRun = true)
     public void setUp() {
 
-        String browser = ConfigReader.get("browser");
+        String browser =
+                ConfigReader.get("browser");
 
         boolean headless =
                 Boolean.parseBoolean(
@@ -46,12 +62,17 @@ public class BaseClass {
                         new ChromeOptions();
 
                 if (headless) {
-                    chromeOptions.addArguments("--headless=new");
+
+                    chromeOptions.addArguments(
+                            "--headless=new");
                 }
 
-                chromeOptions.addArguments("--start-maximized");
+                chromeOptions.addArguments(
+                        "--start-maximized");
 
-                driver = new ChromeDriver(chromeOptions);
+                driver =
+                        new ChromeDriver(
+                                chromeOptions);
 
                 break;
 
@@ -63,10 +84,14 @@ public class BaseClass {
                         new EdgeOptions();
 
                 if (headless) {
-                    edgeOptions.addArguments("--headless=new");
+
+                    edgeOptions.addArguments(
+                            "--headless=new");
                 }
 
-                driver = new EdgeDriver(edgeOptions);
+                driver =
+                        new EdgeDriver(
+                                edgeOptions);
 
                 break;
 
@@ -78,69 +103,76 @@ public class BaseClass {
                         new FirefoxOptions();
 
                 if (headless) {
-                    firefoxOptions.addArguments("--headless");
+
+                    firefoxOptions.addArguments(
+                            "--headless");
                 }
 
-                driver = new FirefoxDriver(firefoxOptions);
+                driver =
+                        new FirefoxDriver(
+                                firefoxOptions);
 
                 break;
 
             default:
 
                 throw new IllegalArgumentException(
-                        "Unsupported browser: " + browser);
+                        "Unsupported browser: "
+                                + browser);
         }
 
-        driver.manage().timeouts().implicitlyWait(
-                Duration.ofSeconds(
-                        Long.parseLong(
-                                ConfigReader.get("implicit.wait"))));
+        // ==========================================
+        // Implicit Wait
+        // ==========================================
 
-        driver.manage().timeouts().pageLoadTimeout(
-                Duration.ofSeconds(
-                        Long.parseLong(
-                                ConfigReader.get("page.load.timeout"))));
+        driver.manage()
+                .timeouts()
+                .implicitlyWait(
+                        Duration.ofSeconds(
+                                Long.parseLong(
+                                        ConfigReader.get(
+                                                "implicit.wait"))));
 
-        driver.manage().window().maximize();
+        // ==========================================
+        // Page Load Timeout
+        // ==========================================
 
-        driver.get(ConfigReader.get("base.url"));
+        driver.manage()
+                .timeouts()
+                .pageLoadTimeout(
+                        Duration.ofSeconds(
+                                Long.parseLong(
+                                        ConfigReader.get(
+                                                "page.load.timeout"))));
+
+        // ==========================================
+        // Maximize Browser
+        // ==========================================
+
+        driver.manage()
+                .window()
+                .maximize();
+
+        // ==========================================
+        // Launch Application
+        // ==========================================
+
+        driver.get(
+                ConfigReader.get("base.url"));
     }
 
+    // ==========================================
+    // Browser Teardown
+    // ==========================================
+
     @AfterMethod(alwaysRun = true)
-    public void tearDown(ITestResult result) {
-
-        if (result.getStatus() == ITestResult.FAILURE) {
-
-            attachScreenshotToAllure(result.getName());
-
-        }
+    public void tearDown() {
 
         if (driver != null) {
 
             driver.quit();
-        }
-    }
 
-    private void attachScreenshotToAllure(String testName) {
-
-        try {
-
-            byte[] screenshot =
-                    ((TakesScreenshot) driver)
-                            .getScreenshotAs(
-                                    OutputType.BYTES);
-
-            Allure.addAttachment(
-                    "Failed Test Screenshot - " + testName,
-                    "image/png",
-                    new ByteArrayInputStream(screenshot),
-                    ".png");
-
-        } catch (Exception e) {
-
-            System.out.println(
-                    "Unable to capture screenshot: "
-                            + e.getMessage());
+            driver = null;
         }
     }
 }

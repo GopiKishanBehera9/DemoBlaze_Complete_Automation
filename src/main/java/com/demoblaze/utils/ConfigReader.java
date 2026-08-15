@@ -13,7 +13,7 @@ public class ConfigReader {
         try {
 
             String path = System.getProperty("user.dir")
-                    + "/src/main/resources/config.properties";
+                    + "/src/main/resource/config.properties";
 
             FileInputStream fis = new FileInputStream(path);
 
